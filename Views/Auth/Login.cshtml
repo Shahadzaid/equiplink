@@ -1,0 +1,115 @@
+﻿@using EquipLink.ViewModels.AuthVMs
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="card shadow p-4 mx-auto" style="max-width: 700px;">
+            <h3 class="fw-bold text-center mb-4">Login to EquipLink</h3>
+
+            <form method="POST" asp-action="Login" asp-controller="Auth">
+                @Html.AntiForgeryToken()
+
+                <!-- User Type -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Select User Type</label>
+                    <div class="row g-3">
+                        <div class="col-4">
+                            <div class="user-type-card card h-100 border-0 shadow-sm text-center p-3 @(Model?.UserType == "Admin" ? "active" : "")" data-type="Admin">
+                                <i class="bi bi-shield-lock-fill display-6 text-primary mb-2"></i>
+                                <h5 class="card-title fw-bold">Admin</h5>
+                                <p class="card-text text-muted">Manage the platform.</p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="user-type-card card h-100 border-0 shadow-sm text-center p-3 @(Model?.UserType == "Customer" ? "active" : "")" data-type="Customer">
+                                <i class="bi bi-person-fill display-6 text-primary mb-2"></i>
+                                <h5 class="card-title fw-bold">Customer</h5>
+                                <p class="card-text text-muted">Rent or buy equipment.</p>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="user-type-card card h-100 border-0 shadow-sm text-center p-3 @(Model?.UserType == "Provider" ? "active" : "")" data-type="Provider">
+                                <i class="bi bi-shop display-6 text-primary mb-2"></i>
+                                <h5 class="card-title fw-bold">Provider</h5>
+                                <p class="card-text text-muted">Offer your equipment.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="userType" name="UserType" value="@Model?.UserType" required>
+                    <span asp-validation-for="UserType" class="text-danger"></span>
+                </div>
+
+                <!-- Login Info -->
+                <div class="mb-3">
+                    <label for="UserEmail" class="form-label fw-bold">Email</label>
+                    <input type="email" class="form-control" id="UserEmail" name="UserEmail" value="@Model?.UserEmail" required>
+                    <span asp-validation-for="UserEmail" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label for="UserPassword" class="form-label fw-bold">Password</label>
+                    <input type="password" class="form-control" id="UserPassword" name="UserPassword" required>
+                    <span asp-validation-for="UserPassword" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="RememberMe" name="RememberMe" @(Model?.RememberMe == true ? "checked" : "")>
+                    <label class="form-check-label" for="RememberMe">Remember me</label>
+                </div>
+
+                <p class="text-end mb-4">
+                    <a asp-action="ForgotPassword" asp-controller="Auth" class="text-primary">Forgot Password?</a>
+                </p>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">Login</button>
+
+                <p class="text-center mt-3">
+                    Don't have an account?
+                    <a asp-action="Register" asp-controller="Auth" class="text-primary">Register</a>
+                </p>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const userTypeCards = document.querySelectorAll('.user-type-card');
+            const userTypeInput = document.getElementById('userType');
+
+            // Initialize: If no user type is selected, select the first one
+            if (!userTypeInput.value) {
+                const firstCard = userTypeCards[0];
+                if (firstCard) {
+                    firstCard.classList.add('active');
+                    userTypeInput.value = firstCard.getAttribute('data-type');
+                }
+            }
+
+            userTypeCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    // Remove active class from all cards
+                    userTypeCards.forEach(c => c.classList.remove('active'));
+
+                    // Add active class to clicked card
+                    this.classList.add('active');
+
+                    // Update the hidden input value
+                    const userType = this.getAttribute('data-type');
+                    userTypeInput.value = userType;
+
+                    // Clear any previous validation errors for UserType
+                    const errorSpan = document.querySelector('[data-valmsg-for="UserType"]');
+                    if (errorSpan) {
+                        errorSpan.textContent = '';
+                    }
+                });
+            });
+        });
+    </script>
+
+}

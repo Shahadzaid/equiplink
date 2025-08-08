@@ -1,0 +1,230 @@
+﻿ @model EquipLink.ViewModels.CustomerVMs.CustomerProfileViewModel 
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Order ID</th>
+            <th>Date</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.Orders.Any())
+        {
+            @foreach (var order in Model.Orders)
+            {
+                <tr>
+                    <td>ORD-@order.OrdId</td>
+                    <td>@order.OrdCreatedDate?.ToString("yyyy-MM-dd")</td>
+                    <td>SAR @order.OrdTotalPrice.ToString("F2")</td>
+                    <td>@order.OrdStatus</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary action-btn" data-bs-toggle="modal" data-bs-target="#orderDetailsModal@(order.OrdId)">View Details</button>
+                        <button class="btn btn-sm btn-outline-primary action-btn" data-bs-toggle="modal" data-bs-target="#maintenanceModal" data-order-id="@order.OrdId">Request Maintenance</button>
+                        <button class="btn btn-sm btn-success action-btn" data-bs-toggle="modal" data-bs-target="#reviewModal@(order.OrdId)">Make Review</button>
+                    </td>
+                </tr>
+
+                <!-- Order Details Modal -->
+                <div class="modal fade" id="orderDetailsModal@(order.OrdId)" tabindex="-1" aria-labelledby="orderDetailsModalLabel@(order.OrdId)" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="orderDetailsModalLabel@(order.OrdId)">Order Details - ORD-@order.OrdId</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <h6>Order Information</h6>
+                                <p><strong>Date:</strong> @order.OrdCreatedDate?.ToString("yyyy-MM-dd")</p>
+                                <p><strong>Total:</strong> SAR @order.OrdTotalPrice.ToString("F2")</p>
+                                <p><strong>Status:</strong> @order.OrdStatus</p>
+                                <p><strong>Customer ID:</strong> @order.CustomerId</p>
+                                <p><strong>Provider ID:</strong> @order.ProviderId</p>
+                                <p><strong>Notes:</strong> @(order.OrdNotes ?? "None")</p>
+
+                                <h6 class="mt-3">Order Items</h6>
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Equipment Name</th>
+                                            <th>Quantity</th>
+                                            <th>Unit Price</th>
+                                            <th>Subtotal</th>
+                                            <th>Start Date</th>
+                                            <th>End Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in order.Orderequipments)
+                                        {
+                                            <tr>
+                                                <td>@(item.Equ?.EquName ?? "N/A")</td>
+                                                <td>@item.OrdEqQuantity</td>
+                                                <td>SAR @item.OrdEqUnitPrice.ToString("F2")</td>
+                                                <td>SAR @item.OrdEqSubTotal.ToString("F2")</td>
+                                                <td>@(item.OrdEqStartDate?.ToString() ?? "N/A")</td>
+                                                <td>@(item.OrdEqEndDate?.ToString() ?? "N/A")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+
+                                <!-- Maintenance Requests List -->
+                                @if (order.Maintenances.Any())
+                                {
+                                    <h6 class="mt-3">Maintenance Requests</h6>
+                                    <table class="table table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th>Request Date</th>
+                                                <th>Description</th>
+                                                <th>Amount (SAR)</th>
+                                                <th>Status</th>
+                                                <th>Completed Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var maintenance in order.Maintenances)
+                                            {
+                                                <tr>
+                                                    <td>@maintenance.MainRegDate.ToString()</td>
+                                                    <td>@maintenance.MainDescription</td>
+                                                    <td>SAR @maintenance.MainAmount?.ToString("F2")</td>
+                                                    <td>@maintenance.MainStatus</td>
+                                                    <td>@(maintenance.MainCompletedDate?.ToString() ?? "N/A")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-primary" onclick="printInvoice('ORD-@order.OrdId')">Print Invoice</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review Modal -->
+                <div class="modal fade" id="reviewModal@(order.OrdId)" tabindex="-1" aria-labelledby="reviewModalLabel@(order.OrdId)" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="reviewModalLabel@(order.OrdId)">Make Review for Order - ORD-@order.OrdId</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <h6>Equipment in Order</h6>
+                                <ul class="list-group">
+                                    @foreach (var item in order.Orderequipments)
+                                    {
+                                        <li class="list-group-item">
+                                            <a href="@Url.Action("Show", "Equipment", new { id = item.EquId, order_id = order.OrdId })" target="_blank">
+                                                @(item.Equ?.EquName ?? "N/A") (Qty: @item.OrdEqQuantity)
+                                                <button type="submit" class="btn btn-sm btn-primary">Review This</button>
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="5" class="text-center">No orders found.</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Maintenance Modal (Reused for Request) -->
+<div class="modal fade" id="maintenanceModal" tabindex="-1" aria-labelledby="maintenanceModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="maintenanceModalLabel">Request Maintenance</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="maintenanceForm" method="POST" action="@Url.Action("RequestMaintenance", "Customer")">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="orderId" id="maintenanceOrderId">
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-bold">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" required></textarea>
+                        <span class="text-danger" asp-validation-for="RequestMaintenance.Description"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label for="amount" class="form-label fw-bold">Amount (SAR)</label>
+                        <input type="number" class="form-control" id="amount" name="amount" step="0.01" min="0" required>
+                        <span class="text-danger" asp-validation-for="RequestMaintenance.Amount"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit Request</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Maintenance Modal
+            const maintenanceModal = document.getElementById('maintenanceModal');
+            maintenanceModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const orderId = button.getAttribute('data-order-id');
+                document.getElementById('maintenanceOrderId').value = orderId;
+                document.getElementById('maintenanceForm').action = '@Url.Action("RequestMaintenance", "Customer")' + '/' + orderId;
+            });
+        });
+
+        function printInvoice(orderId) {
+            const orderIdNum = orderId.replace('ORD-', '');
+            const printContent = document.getElementById(`orderDetailsModal${orderIdNum}`).querySelector('.modal-body').innerHTML;
+            const originalContent = document.body.innerHTML;
+            document.body.innerHTML = `
+                <div class="invoice-container">
+                    <h2>Invoice - ${orderId}</h2>
+                    <div class="invoice-header">
+                        <p><strong>Company Name:</strong> Your Company</p>
+                        <p><strong>Date:</strong> ${new Date().toLocaleDateString('en-CA')}</p>
+                    </div>
+                    <div class="invoice-details">
+                        ${printContent}
+                    </div>
+                </div>
+                <style>
+                    .invoice-container { padding: 20px; max-width: 800px; margin: 0 auto; font-family: Arial, sans-serif; }
+                    .invoice-header { border-bottom: 2px solid #007bff; padding-bottom: 10px; margin-bottom: 20px; }
+                    .invoice-details { border: 1px solid #ddd; padding: 20px; background: #fff; border-radius: 5px; }
+                    .table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                    .table th, .table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+                    .table th { background-color: #007bff; color: white; }
+                    .table td { background-color: #f8f9fa; }
+                    h2 { color: #007bff; text-align: center; margin-bottom: 20px; }
+                    @@media print {
+                        body { margin: 0; }
+                        .invoice-container { box-shadow: none; width: 100%; }
+                        .btn { display: none; }
+                        .invoice-details { border: none; }
+                        .modal-footer { display: none; }
+                    }
+                </style>
+            `;
+            window.print();
+            document.body.innerHTML = originalContent;
+            location.reload(); // Optional: Reload to restore modal state
+        }
+    </script>
+}

@@ -1,0 +1,346 @@
+﻿@model EquipLink.ViewModels.CartVMs.CartViewModel
+@{
+    ViewData["Title"] = "Your Cart";
+}
+
+<section class="py-5 bg-light">
+    <div class="container cart-container">
+        <h1 class="fw-bold text-center mb-5">Your Cart</h1>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <!-- Cart Items -->
+                @if (Model.CartItems.Any())
+                {
+                    @foreach (var item in Model.CartItems.Select((value, index) => new { value, index }))
+                    {
+                                <div class="cart-item border-bottom py-3">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-2">
+                                            <img src="@(!string.IsNullOrEmpty(item.value.Equipment.EquImage) ? item.value.Equipment.EquImage : "https://via.placeholder.com/100")"
+                                                 alt="@item.value.Equipment.EquName" class="img-fluid rounded">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h5 class="fw-bold">
+                                                <a href="@Url.Action("Show", "Equipment", new { id = item.value.Equipment.EquId })"
+                                                   class="text-decoration-none text-dark">@item.value.Equipment.EquName</a>
+                                            </h5>
+                                            <p class="text-muted mb-0">
+                                                Provider: @(item.value.Equipment.Provider?.UserFname ?? "Unknown") @(item.value.Equipment.Provider?.UserLname ?? "")
+                                            </p>
+                                            @if (item.value.Type == "Rent")
+                                            {
+                                                <p class="mb-0">Rent (SAR @item.value.DailyRate.ToString("F2")/day)</p>
+                                            }
+                                            else
+                                            {
+                                                <p class="mb-0">Buy (SAR @item.value.Equipment.EquPrice.ToString("F2"))</p>
+                                            }
+                                        </div>
+                                        <div class="col-md-3 date-fields @(item.value.Equipment.EquType != "rent" ? "d-none" : "")"
+                                             data-index="@item.value.Equipment.EquId">
+                                            <div class="mb-2">
+                                                <label for="startDate@(item.value.Equipment.EquId)" class="form-label small">Start Date</label>
+                                                <input type="date" class="form-control date-picker"
+                                                       id="startDate@(item.value.Equipment.EquId)"
+                                                       name="startDate[@(item.value.Equipment.EquId)]"
+                                                       value="@item.value.StartDate.ToString("yyyy-MM-dd")"
+                                                       required min="@DateTime.Now.ToString("yyyy-MM-dd")">
+                                            </div>
+                                            <div>
+                                                <label for="endDate@(item.value.Equipment.EquId)" class="form-label small">End Date</label>
+                                                <input type="date" class="form-control date-picker"
+                                                       id="endDate@(item.value.Equipment.EquId)"
+                                                       name="endDate[@(item.value.Equipment.EquId)]"
+                                                       value="@item.value.EndDate.ToString("yyyy-MM-dd")"
+                                                       required min="@DateTime.Now.ToString("yyyy-MM-dd")">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="input-group quantity-input">
+                                                <button class="btn btn-outline-secondary" type="button"
+                                                        onclick="updateQuantity(this, -1, @item.value.Equipment.EquId)">
+                                                    -
+                                                </button>
+                                                <input type="number" class="form-control text-center quantity-input-field"
+                                                       value="@item.value.Quantity" min="1"
+                                                       data-equipment-id="@item.value.Equipment.EquId"
+                                                       data-price="@item.value.Equipment.EquPrice"
+                                                       data-daily-rate="@item.value.DailyRate"
+                                                       data-is-rental="@(item.value.Equipment.EquType == "rent" ? "true" : "false")"
+                                                       readonly>
+                                                <button class="btn btn-outline-secondary" type="button"
+                                                        onclick="updateQuantity(this, 1, @item.value.Equipment.EquId)">
+                                                    +
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-1 text-end">
+                                            <p class="fw-bold subtotal" data-index="@item.value.Equipment.EquId">
+                                                SAR @item.value.Subtotal.ToString("F2")
+                                            </p>
+                                        </div>
+                                <div class="col-md-1 text-end">
+                                    <form asp-action="RemoveFromCart" method="post" class="d-inline delete-form"
+                                          data-equipment-name="@item.value.Equipment.EquName"
+                                          data-equipment-id="@item.value.Equipment.EquId">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="equipmentId" value="@item.value.Equipment.EquId">
+                                        <button type="button" class="btn btn-outline-danger btn-sm delete-btn">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                    </div>
+                                </div>
+                    }
+                }
+                else
+                {
+                        <p class="text-center">Your cart is empty.</p>
+                }
+
+                <!-- Cart Summary -->
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <h4 class="fw-bold">Total (SAR)</h4>
+                    <h4 class="fw-bold" id="cartTotal">SAR @Model.Total.ToString("F2")</h4>
+                </div>
+                <div class="text-end mt-4">
+                    <a asp-action="ShowCheckout" class="btn btn-primary btn-lg">Proceed to Checkout</a>
+                    <form asp-action="ClearCart" method="post" class="d-inline ms-2">
+                        <button type="submit" class="btn btn-outline-danger btn-lg"
+                                onclick="return confirm('Are you sure you want to clear the cart?');">
+                            Clear Cart
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <p class="text-center mt-3">
+            Continue shopping? <a asp-action="EquipmentIndex" asp-controller="Front" class="text-primary">Browse Equipment</a>
+        </p>
+    </div>
+</section>
+@section styles{
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/limonte-sweetalert2/11.7.32/sweetalert2.min.css" rel="stylesheet" >
+}
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/limonte-sweetalert2/11.7.32/sweetalert2.all.min.js"></script>
+        <script>
+
+            function updateQuantity(button, change, equipmentId) {
+                const input = button.parentElement.querySelector('.quantity-input-field');
+                let quantity = parseInt(input.value) + change;
+                quantity = Math.max(1, quantity); // Ensure quantity doesn't go below 1
+                input.value = quantity;
+
+                // Update the subtotal display immediately
+                updateSubtotal(equipmentId);
+
+                // Save to server silently (no toastr, no page refresh)
+                saveToServer(equipmentId, quantity);
+            }
+
+            function saveToServer(equipmentId, quantity) {
+                const startDateInput = document.getElementById(`startDate${equipmentId}`);
+                const endDateInput = document.getElementById(`endDate${equipmentId}`);
+
+                const formData = new FormData();
+                formData.append('EquipmentId', equipmentId);
+                formData.append('Quantity', quantity);
+
+                // Add anti-forgery token
+                const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                if (token) {
+                    formData.append('__RequestVerificationToken', token.value);
+                }
+
+                // Add dates if they exist
+                if (startDateInput && endDateInput && startDateInput.value && endDateInput.value) {
+                    formData.append('StartDate', startDateInput.value);
+                    formData.append('EndDate', endDateInput.value);
+                }
+
+                // Send to server silently with AJAX header
+                fetch('@Url.Action("UpdateCart", "Cart")', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'  // This tells server it's AJAX
+                    },
+                    body: formData
+                })
+                .catch(error => {
+                    console.error('Error updating cart:', error);
+                    // Optionally revert the quantity if save fails
+                    // input.value = quantity - change;
+                });
+            }
+
+            function updateSubtotal(equipmentId) {
+                const quantityInput = document.querySelector(`.quantity-input-field[data-equipment-id="${equipmentId}"]`);
+                const subtotalElement = document.querySelector(`.subtotal[data-index="${equipmentId}"]`);
+                const startDateInput = document.getElementById(`startDate${equipmentId}`);
+                const endDateInput = document.getElementById(`endDate${equipmentId}`);
+
+                if (!quantityInput || !subtotalElement) return; // Safety check
+
+                // Get the equipment data from data attributes
+                const quantity = parseInt(quantityInput.value);
+                let basePrice = parseFloat(quantityInput.getAttribute('data-price') || '0');
+                const dailyRate = parseFloat(quantityInput.getAttribute('data-daily-rate') || '0');
+                const isRental = quantityInput.getAttribute('data-is-rental') === 'true';
+
+                if (isRental && startDateInput && endDateInput && startDateInput.value && endDateInput.value) {
+                    const start = new Date(startDateInput.value);
+                    const end = new Date(endDateInput.value);
+                    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+                    basePrice = dailyRate * Math.max(1, days) * quantity; // days * dailyRate * quantity for Rent
+                } else {
+                    basePrice *= quantity; // price * quantity for Buy
+                }
+
+                subtotalElement.textContent = `SAR ${basePrice.toFixed(2)}`;
+                updateTotal();
+            }
+
+            function updateTotal() {
+                let total = 0;
+                document.querySelectorAll('.subtotal').forEach(subtotal => {
+                    const priceText = subtotal.textContent.replace('SAR ', '').replace(',', '');
+                    total += parseFloat(priceText);
+                });
+                document.getElementById('cartTotal').textContent = `SAR ${total.toFixed(2)}`;
+            }
+
+            // Update cart when date changes
+            function updateCartWithDates(equipmentId) {
+                const startDateInput = document.getElementById(`startDate${equipmentId}`);
+                const endDateInput = document.getElementById(`endDate${equipmentId}`);
+                const quantityInput = document.querySelector(`.quantity-input-field[data-equipment-id="${equipmentId}"]`);
+
+                if (!startDateInput || !endDateInput || !quantityInput) return;
+
+                const form = document.createElement('form');
+                form.action = '@Url.Action("UpdateCart", "Cart")';
+                form.method = 'POST';
+                form.style.display = 'none';
+
+                // Add anti-forgery token
+                const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                if (token) {
+                    const csrf = document.createElement('input');
+                    csrf.type = 'hidden';
+                    csrf.name = '__RequestVerificationToken';
+                    csrf.value = token.value;
+                    form.appendChild(csrf);
+                }
+
+                const eqId = document.createElement('input');
+                eqId.type = 'hidden';
+                eqId.name = 'EquipmentId';
+                eqId.value = equipmentId;
+                form.appendChild(eqId);
+
+                const qty = document.createElement('input');
+                qty.type = 'hidden';
+                qty.name = 'Quantity';
+                qty.value = quantityInput.value;
+                form.appendChild(qty);
+
+                if (startDateInput.value && endDateInput.value) {
+                    const startDate = document.createElement('input');
+                    startDate.type = 'hidden';
+                    startDate.name = 'StartDate';
+                    startDate.value = startDateInput.value;
+                    form.appendChild(startDate);
+
+                    const endDate = document.createElement('input');
+                    endDate.type = 'hidden';
+                    endDate.name = 'EndDate';
+                    endDate.value = endDateInput.value;
+                    form.appendChild(endDate);
+                }
+
+                document.body.appendChild(form);
+                form.submit();
+            }
+
+            // Initialize subtotals and total on page load
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('.quantity-input-field').forEach(input => {
+                    const equipmentId = input.getAttribute('data-equipment-id');
+                    if (equipmentId) {
+                        updateSubtotal(equipmentId);
+                    }
+                });
+                updateTotal();
+            });
+
+            // Update subtotal and total when dates change
+            document.querySelectorAll('.date-picker').forEach(dateInput => {
+                dateInput.addEventListener('change', () => {
+                    const equipmentId = dateInput.id.replace(/startDate|endDate/, '');
+                    updateSubtotal(equipmentId);
+
+                    // Also update the cart on the server side
+                    setTimeout(() => {
+                        updateCartWithDates(equipmentId);
+                    }, 500); // Small delay to allow for user to select both dates
+                });
+            });
+
+            // Update subtotal and total when quantity changes
+            document.querySelectorAll('.quantity-input-field').forEach(input => {
+                input.addEventListener('change', () => {
+                    const equipmentId = input.getAttribute('data-equipment-id');
+                    if (equipmentId) {
+                        updateSubtotal(equipmentId);
+                    }
+                });
+            });
+
+                    // SweetAlert Delete Confirmation
+            document.addEventListener('DOMContentLoaded', function() {
+                const deleteButtons = document.querySelectorAll('.delete-btn');
+
+                deleteButtons.forEach(button => {
+                    button.addEventListener('click', function(e) {
+                        e.preventDefault();
+
+                        const form = this.closest('.delete-form');
+                        const equipmentName = form.getAttribute('data-equipment-name');
+
+                        Swal.fire({
+                            title: 'Are you sure?',
+                            text: `Do you want to remove "${equipmentName}" from your cart?`,
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#dc3545',
+                            cancelButtonColor: '#6c757d',
+                            confirmButtonText: 'Yes, remove it!',
+                            cancelButtonText: 'Cancel',
+                            reverseButtons: true
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                // Show loading state
+                                Swal.fire({
+                                    title: 'Removing...',
+                                    text: 'Please wait while we remove the item from your cart.',
+                                    allowOutsideClick: false,
+                                    allowEscapeKey: false,
+                                    showConfirmButton: false,
+                                    didOpen: () => {
+                                        Swal.showLoading();
+                                    }
+                                });
+
+                                // Submit the form to remove the item
+                                form.submit();
+                            }
+                        });
+                    });
+                });
+            });
+
+        </script>
+}

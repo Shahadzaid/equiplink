@@ -1,0 +1,389 @@
+﻿@model EquipLink.ViewModels.FrontVMs.EquipmentShowViewModel
+@{
+    ViewBag.Title = Model.Equipment.EquName;
+    Layout = "_Layout";
+}
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-6">
+                <img src="@Model.Equipment.EquImage" alt="@Model.Equipment.EquName"
+                     class="img-fluid rounded-3 shadow-lg equipment-img" style="height: 400px; object-fit: cover;">
+            </div>
+            <div class="col-lg-6">
+                <h1 class="fw-bold mb-3 text-dark">@Model.Equipment.EquName</h1>
+                <p class="text-muted mb-4">
+                    Provided by:
+                    <a href="#" class="text-primary text-decoration-none">
+                        @(Model.Equipment.Provider?.UserFname ?? "Unknown") @(Model.Equipment.Provider?.UserLname ?? "")
+                    </a>
+                </p>
+                <p class="lead mb-4 text-secondary">@(Model.Equipment.EquDescription ?? "No description available")</p>
+
+                <div class="mb-4">
+                    <h4 class="fw-bold text-dark">Details</h4>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item"><strong>Category:</strong> @(Model.Equipment.Categ?.CategType ?? "Uncategorized")</li>
+                        <li class="list-group-item"><strong>Condition:</strong> @Model.Equipment.EquCondition</li>
+                        <li class="list-group-item"><strong>Availability:</strong> @Model.Equipment.EquAvailabilityStatus</li>
+                        <li class="list-group-item"><strong>Quantity:</strong> @Model.Equipment.EquQuantity</li>
+                        <li class="list-group-item"><strong>Type:</strong> @Model.Equipment.EquType?.ToUpper()</li>
+                    </ul>
+                </div>
+
+                <div class="mb-4">
+                    <h4 class="fw-bold text-dark">Pricing</h4>
+                    <p class="mb-2"><strong>Purchase Price:</strong> SAR @Model.Equipment.EquPrice.ToString("F2")</p>
+                </div>
+
+              
+                @* <div class="d-flex align-items-center mb-4">
+                    <form id="addToCartForm-@Model.Equipment.EquId" class="add-to-cart-form me-3" data-equipment-id="@Model.Equipment.EquId">
+                        @Html.AntiForgeryToken()
+                        <div class="d-flex align-items-center">
+                            <input type="number" name="quantity" value="1" min="1" class="form-control form-control-sm me-2 quantity-input" style="width: 60px;">
+                            <button type="submit" class="btn btn-primary btn-lg add-to-cart-btn">
+                                <i class="bi bi-cart-plus-fill me-2"></i>
+                                Add to Cart
+                                <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </form>
+                </div> *@
+
+                <div class="d-flex align-items-center mb-4">
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <form id="addToCartForm-@Model.Equipment.EquId" class="add-to-cart-form me-3" data-equipment-id="@Model.Equipment.EquId">
+                            @Html.AntiForgeryToken()
+                            <div class="d-flex align-items-center">
+                                <input type="number" name="quantity" value="1" min="1" class="form-control form-control-sm me-2 quantity-input" style="width: 60px;">
+                                <button type="submit" class="btn btn-primary btn-lg add-to-cart-btn">
+                                    <i class="bi bi-cart-plus-fill me-2"></i>
+                                    Add to Cart
+                                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center">
+                            <input type="number" value="1" min="1" class="form-control form-control-sm me-2" style="width: 60px;" disabled>
+                            <a href="@Url.Action("Login", "Auth", new { returnUrl = Context.Request.Path + Context.Request.QueryString })"
+                               class="btn btn-primary btn-lg">
+                                <i class="bi bi-person-fill me-2"></i>
+                                Login to Add to Cart
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                <div class="mb-4">
+                    <h4 class="fw-bold text-dark">Average Rating</h4>
+                    <div class="d-flex align-items-center">
+                        <span class="h4 mb-0 me-2">@Model.AverageRating.ToString("F1")</span>
+                        <div class="star-rating">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                @if (i <= Math.Round(Model.AverageRating))
+                                {
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-warning"></i>
+                                }
+                            }
+                        </div>
+                        <span class="ms-2 text-muted">(@Model.ReviewCount reviews)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Review Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="fw-bold mb-4 text-dark">Customer Reviews</h2>
+        <div class="row g-4">
+            <!-- Review Form or Message -->
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h5 class="card-title fw-bold text-dark">Write a Review</h5>
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            @if (Context.Request.Query.ContainsKey("order_id") && !string.IsNullOrEmpty(Context.Request.Query["order_id"]))
+                            {
+                                <form asp-controller="Customer" asp-action="AddReview" asp-route-equipmentId="@Model.Equipment.EquId" method="POST">
+                                    <input type="hidden" asp-for="ReviewForm.OrderId" value="@Context.Request.Query["order_id"]">
+                                    <input type="hidden" asp-for="ReviewForm.EquipmentId" value="@Model.Equipment.EquId">
+
+                                    <div class="mb-3">
+                                        <label asp-for="ReviewForm.Rating" class="form-label">Rating</label>
+                                        <select asp-for="ReviewForm.Rating" class="form-select" required>
+                                            <option value="">Select rating</option>
+                                            <option value="5">5 Stars</option>
+                                            <option value="4">4 Stars</option>
+                                            <option value="3">3 Stars</option>
+                                            <option value="2">2 Stars</option>
+                                            <option value="1">1 Star</option>
+                                        </select>
+                                        <span asp-validation-for="ReviewForm.Rating" class="text-danger"></span>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label asp-for="ReviewForm.Comment" class="form-label">Comment</label>
+                                        <textarea asp-for="ReviewForm.Comment" class="form-control" rows="4" placeholder="Share your experience..." required></textarea>
+                                        <span asp-validation-for="ReviewForm.Comment" class="text-danger"></span>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary">Submit Review</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <p class="text-muted">
+                                    You must place an order for this equipment to leave a review.
+                                    Please <a asp-controller="Cart" asp-action="View" class="text-primary">add to cart</a> and complete your order.
+                                </p>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted">Please <a asp-controller="Auth" asp-action="Login" class="text-primary">log in</a> to write a review.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reviews List -->
+            <div class="col-md-6">
+                @if (Model.Reviews.Any())
+                {
+                    @foreach (var review in Model.Reviews)
+                    {
+                        <div class="review-card card border-0 shadow-sm mb-3">
+                            <div class="card-body p-4">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title fw-bold text-dark">
+                                        @(review.Customer?.UserFname ?? "Anonymous") @(review.Customer?.UserLname ?? "")
+                                    </h5>
+                                    <div class="star-rating">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            @if (i <= review.RevRatingValue)
+                                            {
+                                                <i class="bi bi-star-fill text-warning"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-star text-warning"></i>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                                <p class="text-muted small mb-2">Posted on: @review.RevDate</p>
+                                <p class="card-text">@review.RevComment</p>
+                                @if (review.RevIsVerified == 1)
+                                {
+                                    <span class="badge bg-success">Verified</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No reviews yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Toast notification HTML (add this to your layout or this page) -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055;">
+    <div id="cartToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header">
+            <i class="bi bi-cart-check-fill text-success me-2"></i>
+            <strong class="me-auto">Cart Updated</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body">
+            <!-- Message will be populated by JavaScript -->
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <style>
+
+        .add-to-cart-btn {
+            transition: all 0.3s ease;
+        }
+
+            .add-to-cart-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            }
+
+            .add-to-cart-btn:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+        /* Custom cart count animation */
+        .cart-count {
+            transition: all 0.3s ease;
+        }
+
+            .cart-count.updated {
+                animation: bounce 0.6s;
+            }
+
+        @@keyframes bounce {
+            0%, 20%, 60%, 100% {
+                transform: translateY(0);
+            }
+
+            40% {
+                transform: translateY(-10px);
+            }
+
+            80% {
+                transform: translateY(-5px);
+            }
+        }
+    </style>
+}
+
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Configure Toastr
+            toastr.options = {
+                "closeButton": true,
+                "debug": false,
+                "newestOnTop": true,
+                "progressBar": true,
+                "positionClass": "toast-top-right",
+                "preventDuplicates": false,
+                "timeOut": "3000",
+                "extendedTimeOut": "1000",
+                "showEasing": "swing",
+                "hideEasing": "linear",
+                "showMethod": "fadeIn",
+                "hideMethod": "fadeOut"
+            };
+
+            // Handle form submission with Toastr
+            $('.add-to-cart-form').on('submit', function(e) {
+                e.preventDefault();
+
+                // Check if user is authenticated (you can pass this from the server)
+                const isAuthenticated = @Json.Serialize(User.Identity.IsAuthenticated);
+
+                if (!isAuthenticated) {
+                    // Redirect to login page with return URL
+                    const returnUrl = encodeURIComponent(window.location.href);
+                    window.location.href = '@Url.Action("Login", "Auth")' + '?returnUrl=' + returnUrl;
+                    return;
+                }
+
+                const form = $(this);
+                
+                const equipmentId = form.data('equipment-id');
+                const quantity = form.find('.quantity-input').val();
+                const submitBtn = form.find('.add-to-cart-btn');
+                const spinner = submitBtn.find('.spinner-border');
+
+                // Store original button HTML
+                const originalButtonHtml = submitBtn.html();
+
+                // Validate quantity
+                if (quantity <= 0) {
+                    toastr.error('Quantity must be greater than 0', 'Invalid Input!');
+                    return;
+                }
+
+                // Show loading state
+                submitBtn.prop('disabled', true);
+                spinner.removeClass('d-none');
+                // Update button text while keeping the icon and spinner
+                submitBtn.html('<i class="bi bi-cart-plus-fill me-2"></i>Adding...<span class="spinner-border spinner-border-sm ms-2" role="status" aria-hidden="true"></span>');
+
+                // Get anti-forgery token
+                const token = form.find('input[name="__RequestVerificationToken"]').val();
+
+                $.ajax({
+                    url: '@Url.Action("AddToCartAjax", "Cart")',
+                    type: 'POST',
+                    data: {
+                        equipmentId: equipmentId,
+                        quantity: quantity,
+                        __RequestVerificationToken: token
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            // Show success notification with Toastr
+                            toastr.success(response.message, 'Success!', {
+                                iconClass: 'toast-success',
+                                onShown: function() {
+                                    // Update cart count
+                                    updateCartCount(response.cartCount);
+                                }
+                            });
+
+                            // Reset form
+                            form.find('.quantity-input').val(1);
+
+                            // Show success feedback on button
+                            submitBtn.html('<i class="bi bi-check-circle-fill me-2"></i>Added!');
+                            setTimeout(() => {
+                                submitBtn.html(originalButtonHtml);
+                                submitBtn.prop('disabled', false);
+                            }, 2000);
+                        } else {
+                            toastr.error(response.message, 'Error!');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        toastr.error('An error occurred while adding item to cart', 'Error!');
+                        console.error('AJAX Error:', error);
+                    },
+                    complete: function() {
+                        // Only reset if we haven't already done so in success
+                        if (submitBtn.html().includes('Adding...')) {
+                            submitBtn.html(originalButtonHtml);
+                            submitBtn.prop('disabled', false);
+                        }
+                    }
+                });
+            });
+
+            function updateCartCount(count) {
+                // Update cart count in navigation
+                const cartCountElements = $('.cart-count, #cart-count, .badge, [data-cart-count]');
+                if (cartCountElements.length) {
+                    cartCountElements.each(function() {
+                        $(this).text(count);
+                        $(this).addClass('animate__animated animate__bounce');
+                        setTimeout(() => {
+                            $(this).removeClass('animate__animated animate__bounce');
+                        }, 1000);
+                    });
+                }
+            }
+        });
+    </script>
+}
